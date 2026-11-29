@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.py[cod]
+scamsathi.db
+.env
+.idea/
+.vscode/
+.DS_Store

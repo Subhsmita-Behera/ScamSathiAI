@@ -1,0 +1,183 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b1220">
+    <meta name="description" content="ScamSathi AI helps you assess suspicious messages and URLs.">
+    <title>ScamSathi AI | Digital Safety</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="brand" href="/">
+                <span class="brand-icon">S</span>
+                <span>ScamSathi <small>AI SAFETY CENTER</small></span>
+            </a>
+
+            <p class="nav-heading">WORKSPACE</p>
+            <nav class="navigation">
+                <a class="nav-link active" href="#dashboard">▦ <span>Dashboard</span></a>
+                <a class="nav-link" href="#message-scanner">⌕ <span>Message Scanner</span></a>
+                <a class="nav-link" href="#url-checker">↗ <span>URL Checker</span></a>
+                <a class="nav-link" href="#history">◷ <span>Scan History</span></a>
+                <a class="nav-link" href="#analytics">▥ <span>Analytics</span></a>
+            </nav>
+
+            <div class="sidebar-note">
+                <span class="status-dot"></span>
+                <strong>Safety tools active</strong>
+                <p>Check suspicious messages before you trust them.</p>
+            </div>
+
+            <div class="sidebar-footer">SCAMSAATHI AI · BETA</div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <p class="eyebrow">YOUR DIGITAL SAFETY COMPANION</p>
+                    <h1 id="dashboard">Security Dashboard</h1>
+                    <p class="muted">Spot suspicious patterns. Make safer digital decisions.</p>
+                </div>
+                <div class="top-status"><span class="status-dot"></span> System online</div>
+            </header>
+
+            <section class="stats-grid" aria-label="Scan statistics">
+                <article class="stat-card">
+                    <span class="stat-label">TOTAL SCANS</span>
+                    <div class="stat-number" id="total-scans">0</div>
+                    <p class="muted">All saved checks</p>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">HIGH RISK</span>
+                    <div class="stat-number danger-text" id="high-count">0</div>
+                    <p class="muted">Checks flagged high risk</p>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">MESSAGES CHECKED</span>
+                    <div class="stat-number" id="message-count">0</div>
+                    <p class="muted">Message assessments</p>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">URLS CHECKED</span>
+                    <div class="stat-number" id="url-count">0</div>
+                    <p class="muted">URL assessments</p>
+                </article>
+            </section>
+
+            <section class="section-block" id="message-scanner">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">01 / MESSAGE SECURITY</p>
+                        <h2>Analyze a suspicious message</h2>
+                        <p class="muted">Paste an SMS, email, or chat message to assess warning signs.</p>
+                    </div>
+                    <span class="section-icon">✉</span>
+                </div>
+
+                <div class="panel">
+                    <label for="message-input">Message content</label>
+                    <textarea id="message-input" maxlength="10000"
+                        placeholder="Example: Your bank account will be blocked today. Verify your account immediately..."></textarea>
+                    <div class="input-footer">
+                        <span class="muted">Avoid sharing real passwords, OTPs, or private information.</span>
+                        <span id="message-length">0 / 10000</span>
+                    </div>
+                    <button class="primary-button" id="analyze-message-btn">
+                        Analyze Message <span>→</span>
+                    </button>
+                    <div id="message-result" class="result-container" aria-live="polite"></div>
+                </div>
+            </section>
+
+            <section class="section-block" id="url-checker">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">02 / LINK SECURITY</p>
+                        <h2>Check a suspicious URL</h2>
+                        <p class="muted">Inspect URL patterns without visiting the website.</p>
+                    </div>
+                    <span class="section-icon">↗</span>
+                </div>
+
+                <div class="panel">
+                    <label for="url-input">Website URL</label>
+                    <div class="url-input-row">
+                        <input id="url-input" type="text" maxlength="2048"
+                            placeholder="https://example.com">
+                        <button class="primary-button" id="check-url-btn">Check URL →</button>
+                    </div>
+                    <p class="muted small-text">Checking a URL does not prove that it is safe or malicious.</p>
+                    <div id="url-result" class="result-container" aria-live="polite"></div>
+                </div>
+            </section>
+
+            <section class="section-block" id="history">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">03 / YOUR ACTIVITY</p>
+                        <h2>Recent scan history</h2>
+                        <p class="muted">Review the latest saved assessments.</p>
+                    </div>
+                    <button class="secondary-button" id="refresh-history-btn">↻ Refresh</button>
+                </div>
+
+                <div class="panel table-panel">
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>TYPE / INPUT</th>
+                                    <th>RISK SCORE</th>
+                                    <th>ASSESSMENT</th>
+                                    <th>DATE</th>
+                                    <th>ACTION</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-body">
+                                <tr><td colspan="5" class="empty-state">Loading scan history...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <button class="secondary-button clear-button" id="clear-history-btn">Clear all history</button>
+                </div>
+            </section>
+
+            <section class="section-block" id="analytics">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">04 / SECURITY INSIGHTS</p>
+                        <h2>Analytics overview</h2>
+                        <p class="muted">Understand the distribution of your saved scan results.</p>
+                    </div>
+                </div>
+
+                <div class="analytics-grid">
+                    <div class="panel">
+                        <h3>Risk distribution</h3>
+                        <p class="muted">Saved scans grouped by assessment</p>
+                        <div id="risk-chart" class="risk-chart">
+                            <p class="empty-state">Loading analytics...</p>
+                        </div>
+                    </div>
+                    <div class="panel">
+                        <h3>Scan breakdown</h3>
+                        <p class="muted">Messages compared with URLs</p>
+                        <div id="type-chart" class="type-chart"></div>
+                    </div>
+                </div>
+            </section>
+
+            <footer class="page-footer">
+                <p>ScamSathi AI · Built for safer digital awareness</p>
+                <p>This tool uses rule-based indicators. Results are estimates, not guarantees.</p>
+            </footer>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>
