@@ -6,7 +6,7 @@ ScamSathi AI is a web application that helps users assess suspicious messages an
 
 - Suspicious message analysis
 - URL pattern checking
-- Risk score and warning indicators
+- Risk scores and warning indicators
 - Scan history
 - Dashboard statistics
 - SQLite database
@@ -24,22 +24,30 @@ ScamSathi AI is a web application that helps users assess suspicious messages an
 ## Installation
 
 1. Install Python 3.
-2. Open a terminal in the project folder.
+2. Open PowerShell in the project folder.
 3. Create a virtual environment:
 
+   ```powershell
    python -m venv .venv
+   ```
 
-4. Activate it on Windows:
+4. Activate the environment:
 
+   ```powershell
    .\.venv\Scripts\Activate.ps1
+   ```
 
 5. Install dependencies:
 
+   ```powershell
    pip install -r requirements.txt
+   ```
 
 6. Start the application:
 
+   ```powershell
    python app.py
+   ```
 
 7. Open http://127.0.0.1:5000 in your browser.
 
