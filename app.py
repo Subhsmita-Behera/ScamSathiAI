@@ -74,57 +74,97 @@ def analyze_message(message):
     rules = [
         (
             r"\b(urgent|immediately|act now|final warning|"
-            r"within 24 hours|account suspended|blocked today)\b",
-            20,
+            r"within 24 hours|account suspended|blocked today|"
+            r"last chance|expires today)\b",
+            15,
             "Uses urgency or pressure tactics"
         ),
         (
-            r"\b(otp|one time password|password|pin number|"
-            r"cvv|card details|bank details|upi pin)\b",
+            r"\b(otp|one time password|verification code|"
+            r"upi pin|cvv|card details|bank details|"
+            r"internet banking password|atm pin)\b",
             25,
             "Mentions sensitive credentials or financial details"
         ),
         (
-            r"\b(prize|lottery|won|winner|cashback|"
-            r"free gift|reward money|claim your)\b",
-            15,
-            "Contains prize or reward-related claims"
+            r"\b(share|send|tell|provide|reveal|confirm)\b"
+            r".{0,35}\b(otp|password|upi pin|cvv|pin number|"
+            r"verification code)\b",
+            25,
+            "May be asking you to disclose a secret code or credential"
+        ),
+        (
+            r"\b(prize|lottery|lucky winner|won a reward|"
+            r"free gift|claim your reward|cashback|"
+            r"jackpot|you have been selected)\b",
+            20,
+            "Contains a prize or reward claim often used in scams"
         ),
         (
             r"\b(verify your account|kyc update|"
-            r"account will be closed|reactivate account)\b",
+            r"account will be closed|reactivate account|"
+            r"update pan|update aadhaar|account blocked)\b",
             20,
-            "Requests account verification or threatens closure"
+            "Uses account verification or account-closure pressure"
         ),
         (
             r"\b(send money|pay now|transfer funds|"
-            r"processing fee|registration fee|refund fee)\b",
+            r"processing fee|registration fee|refund fee|"
+            r"pay to receive|advance payment|urgent payment)\b",
             20,
-            "Requests a payment or money transfer"
+            "Requests payment or a money transfer"
         ),
         (
             r"\b(police|court|income tax|customs|"
-            r"arrest warrant|legal action)\b",
-            15,
+            r"arrest warrant|legal action|digital arrest|"
+            r"police case|criminal case)\b",
+            20,
             "Uses authority or legal-threat language"
         ),
         (
             r"\b(share this code|tell me your otp|"
-            r"click the link|open this link)\b",
+            r"click the link|open this link|"
+            r"click here to verify|login immediately)\b",
             15,
-            "Encourages sharing a code or opening a link"
+            "Encourages risky code sharing, link opening, or login"
+        ),
+        (
+            r"\b(job offer|work from home|daily income|"
+            r"earn money easily|guaranteed income|"
+            r"no experience required|pay for job|"
+            r"job registration fee|selection fee)\b",
+            15,
+            "Contains a job or income claim that may warrant verification"
+        ),
+        (
+            r"\b(impersonating|pretending to be|"
+            r"customer care number|remote access app|"
+            r"install anydesk|install teamviewer)\b",
+            20,
+            "Mentions impersonation or potentially risky remote access"
+        ),
+        (
+            r"\b(refund approved|claim refund|"
+            r"receive money|collect payment|"
+            r"scan qr to receive|enter upi pin to receive)\b",
+            20,
+            "Contains a refund or payment instruction that needs verification"
         ),
     ]
 
     for pattern, points, reason in rules:
         if re.search(pattern, text):
             score += points
-            reasons.append(reason)
+            if reason not in reasons:
+                reasons.append(reason)
 
+    # A link is a warning sign, not proof of a scam.
     urls = re.findall(r"(?:https?://|www\.)\S+", message, re.I)
     if urls:
         score += 15
-        reasons.append("Contains a web link; inspect it before opening")
+        reasons.append(
+            "Contains a web link; verify its destination before opening"
+        )
 
     score = min(score, 100)
 
@@ -141,8 +181,12 @@ def analyze_message(message):
     }
 
 
+
+
+   
 # ---------------- URL ANALYSIS ----------------
 
+              
 def analyze_url(raw_url):
     value = raw_url.strip()
     reasons = []
@@ -164,19 +208,28 @@ def analyze_url(raw_url):
             "reasons": ["The URL is too long to analyze."]
         }
 
-    # Add a scheme for parsing only. The URL is never opened.
+    # Reject whitespace and control characters that can make parsing ambiguous.
+    if any(ch.isspace() or ord(ch) < 32 for ch in value):
+        return {
+            "valid": False,
+            "score": 0,
+            "level": "Unknown",
+            "reasons": ["The URL contains whitespace or control characters."]
+        }
+
+    # Add a scheme for parsing only; this code never visits the URL.
     candidate = value if "://" in value else "https://" + value
 
     try:
         parsed = urlparse(candidate)
         hostname = parsed.hostname
-        _ = parsed.port  # Detect malformed port values.
+        port = parsed.port
     except ValueError:
         return {
             "valid": False,
             "score": 0,
             "level": "Unknown",
-            "reasons": ["The URL format appears invalid."]
+            "reasons": ["The URL format or port appears invalid."]
         }
 
     if parsed.scheme.lower() not in ("http", "https"):
@@ -199,7 +252,9 @@ def analyze_url(raw_url):
 
     if parsed.username is not None or parsed.password is not None:
         score += 30
-        reasons.append("Contains user information before the hostname")
+        reasons.append(
+            "Contains user information before the hostname, which can disguise the destination"
+        )
 
     if parsed.scheme.lower() == "http":
         score += 10
@@ -212,47 +267,89 @@ def analyze_url(raw_url):
     except ValueError:
         pass
 
-    if hostname.startswith("xn--") or ".xn--" in hostname:
+    if "xn--" in hostname:
         score += 25
         reasons.append("Contains an internationalized/punycode hostname")
 
     shorteners = {
         "bit.ly", "tinyurl.com", "t.co", "is.gd",
-        "cutt.ly", "rb.gy", "shorturl.at"
+        "cutt.ly", "rb.gy", "shorturl.at", "ow.ly",
+        "buff.ly", "rebrand.ly"
     }
 
     if hostname in shorteners:
         score += 25
-        reasons.append("Uses a URL-shortening service")
+        reasons.append(
+            "Uses a URL-shortening service that hides the final destination"
+        )
 
-    suspicious_terms = (
-        "login", "verify", "account", "secure",
-        "update", "wallet", "claim", "prize", "free"
-    )
+    labels = hostname.split(".")
 
-    matched_terms = [term for term in suspicious_terms if term in hostname]
-    if matched_terms:
-        score += min(20, 10 + 5 * (len(matched_terms) - 1))
-        reasons.append("Hostname contains potentially deceptive keywords")
-
-    if hostname.count("-") >= 3:
-        score += 10
-        reasons.append("Hostname contains several hyphens")
+    if len(labels) < 2 or any(not label for label in labels):
+        score += 15
+        reasons.append("Hostname has an unusual domain structure")
 
     if len(hostname) > 50:
         score += 10
         reasons.append("Hostname is unusually long")
 
-    if parsed.port and parsed.port not in (80, 443):
+    if hostname.count("-") >= 3:
+        score += 10
+        reasons.append("Hostname contains several hyphens")
+
+    # Check the hostname and path separately.
+    suspicious_host_terms = (
+        "login", "verify", "secure", "account",
+        "wallet", "claim", "prize", "free"
+    )
+    matched_host_terms = [
+        term for term in suspicious_host_terms if term in hostname
+    ]
+
+    if matched_host_terms:
+        score += min(20, 10 + 5 * (len(matched_host_terms) - 1))
+        reasons.append("Hostname contains potentially deceptive keywords")
+
+    suspicious_path_terms = (
+        "login", "verify", "password", "credential",
+        "reset", "banking", "wallet", "otp", "kyc",
+        "payment", "confirm-account"
+    )
+    path_lower = parsed.path.lower()
+
+    if any(term in path_lower for term in suspicious_path_terms):
+        score += 15
+        reasons.append(
+            "URL path contains account or credential-related keywords"
+        )
+
+    # Detect an '@' in the raw authority; parsing userinfo alone may miss
+    # unusual malformed inputs, so inspect the authority explicitly.
+    authority = parsed.netloc
+
+    if "@" in authority:
+        if "User information" not in " ".join(reasons):
+            score += 20
+            reasons.append(
+                "URL authority contains '@', which can obscure the real hostname"
+            )
+
+    if port is not None and port not in (80, 443):
         score += 10
         reasons.append("Uses a non-standard web port")
+
+    if "%" in parsed.path or "%" in parsed.query:
+        score += 5
+        reasons.append(
+            "Contains percent-encoded characters; inspect the destination carefully"
+        )
 
     score = min(score, 100)
 
     if not reasons:
         reasons.append(
             "No configured URL warning patterns were detected. "
-            "The URL has not been visited or verified."
+            "The URL has not been visited or reputation-checked."
         )
 
     return {
@@ -262,7 +359,6 @@ def analyze_url(raw_url):
         "level": get_risk_level(score),
         "reasons": reasons
     }
-
 
 # ---------------- WEB PAGE ----------------
 
